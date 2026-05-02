@@ -372,3 +372,102 @@ export class DocumentationService {
       // Generate refactoring suggestions
       if (coreFiles.length > 0) {
         const complexFiles = coreFiles.filter(f => f.complexity > 70).slice(0, 2);
+        if (complexFiles.length > 0) {
+          insights.push({
+            type: 'refactoring',
+            title: 'Refactoring Opportunities',
+            description: `Consider refactoring high-complexity files: ${complexFiles.map(f => f.name).join(', ')}. Break down large functions, improve modularity, and add documentation.`,
+            file: complexFiles[0].path,
+            priority: 'medium'
+          });
+        }
+      }
+
+    } catch (error) {
+      console.error('Error generating AI insights:', error);
+    }
+
+    return insights;
+  }
+
+  /**
+   * Prepare context for AI analysis
+   */
+  private prepareAIContext(
+    repoInfo: RepositoryInfo,
+    patterns: DetectedPattern[],
+    coreFiles: CoreFile[],
+    structure: FileStructure
+  ): string {
+    let context = `Repository: ${repoInfo.name}\n`;
+    context += `Language: ${repoInfo.language || 'Unknown'}\n`;
+    context += `Total Files: ${structure.totalFiles}\n`;
+    context += `Patterns: ${patterns.map(p => p.name).join(', ')}\n`;
+    context += `Core Files: ${coreFiles.slice(0, 5).map(f => f.name).join(', ')}\n`;
+    return context;
+  }
+
+  /**
+   * Query IBM watsonx AI
+   */
+  private async queryWatsonx(prompt: string): Promise<string | null> {
+    if (!this.watsonxApiKey) {
+      return null;
+    }
+
+    try {
+      // Note: This is a placeholder for actual watsonx API integration
+      // You would need to implement the actual API call based on IBM watsonx documentation
+      
+      // For now, return mock insights
+      return this.generateMockInsight(prompt);
+    } catch (error) {
+      console.error('Watsonx API error:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Generate mock AI insights (fallback when API is not available)
+   */
+  private generateMockInsight(prompt: string): string {
+    if (prompt.includes('architectural decisions')) {
+      return 'The architecture follows industry best practices with clear separation of concerns. The modular design allows for easy maintenance and scalability. Key decisions include using a layered architecture for better testability and implementing dependency injection for loose coupling.';
+    } else if (prompt.includes('scalability')) {
+      return 'The current architecture supports horizontal scaling through stateless services. Consider implementing caching strategies for frequently accessed data and using message queues for asynchronous processing to handle increased load.';
+    }
+    return 'Analysis complete. The codebase follows modern development practices.';
+  }
+
+  /**
+   * Find file in structure
+   */
+  private findFileInStructure(node: any, pattern: string): boolean {
+    if (node.type === 'file' && node.name.toLowerCase().includes(pattern.toLowerCase())) {
+      return true;
+    }
+    if (node.children) {
+      for (const child of node.children) {
+        if (this.findFileInStructure(child, pattern)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Find config files recursively
+   */
+  private findConfigFiles(node: any, results: string[]): void {
+    if (node.type === 'file' && node.category === 'CONFIGURATION') {
+      results.push(node.path);
+    } else if (node.children) {
+      for (const child of node.children) {
+        this.findConfigFiles(child, results);
+      }
+    }
+  }
+}
+
+// Made with Bob

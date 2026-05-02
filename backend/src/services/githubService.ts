@@ -1,6 +1,6 @@
 import { Octokit } from '@octokit/rest';
 import axios from 'axios';
-import { RepositoryInfo, FileNode } from '../../../shared/types';
+import type { RepositoryInfo, FileNode } from '../../../shared/types';
 
 export class GithubService {
   private octokit: Octokit;
